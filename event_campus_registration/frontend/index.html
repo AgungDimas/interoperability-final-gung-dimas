@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎓 Pendaftaran Event Kampus</title>
+  <link rel="stylesheet" href="/frontend/style.css">
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #f5f7fa;
+      color: #333;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background-color: #007bff;
+      color: white;
+      text-align: center;
+      padding: 1.5rem 1rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    main {
+      max-width: 900px;
+      margin: 2rem auto;
+      background: white;
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+    h2 {
+      color: #007bff;
+      border-bottom: 2px solid #007bff;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .event-card {
+      background: #f1f8ff;
+      border: 1px solid #cce5ff;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+    form input, form select {
+      width: 100%;
+      padding: 0.8rem;
+      margin-bottom: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+    button {
+      width: 100%;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      padding: 0.9rem;
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 0.7rem;
+      text-align: center;
+    }
+    th {
+      background-color: #007bff;
+      color: white;
+    }
+    tr:nth-child(even) {
+      background-color: #f9f9f9;
+    }
+    #registerMessage {
+      margin-top: 10px;
+      text-align: center;
+      font-weight: bold;
+    }
+    footer {
+      text-align: center;
+      margin-top: 2rem;
+      color: #777;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎓 Platform Pendaftaran Event Kampus</h1>
+    <p>Daftar dan ikuti event kampus dengan mudah!</p>
+  </header>
+
+  <main>
+    <!-- Daftar Event -->
+    <section class="event-section">
+      <h2>📅 Daftar Event Kampus</h2>
+      <div id="eventList" class="event-list"></div>
+    </section>
+
+    <!-- Form Pendaftaran -->
+    <section class="register-section">
+      <h2>📝 Formulir Pendaftaran Peserta</h2>
+      <form id="registerForm">
+        <input type="text" id="name" placeholder="Nama Lengkap" required>
+        <input type="email" id="email" placeholder="Email Aktif" required>
+        <select id="eventSelect" required>
+          <option value="">Pilih Event yang Ingin Diikuti</option>
+        </select>
+        <button type="submit">Daftar Sekarang</button>
+      </form>
+      <div id="registerMessage"></div>
+    </section>
+
+    <!-- Daftar Peserta -->
+    <section class="participant-section">
+      <h2>👥 Peserta Terdaftar</h2>
+      <table id="participantTable">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nama</th>
+            <th>Email</th>
+            <th>Event ID</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2025 Kampus Interoperability Project</p>
+  </footer>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8000";
+    const ADMIN_TOKEN = "secret123"; // Token admin agar data peserta bisa diakses
+
+    // Load daftar event
+    async function loadEvents() {
+      try {
+        const res = await fetch(`${API_BASE}/events`);
+        const events = await res.json();
+        const eventList = document.getElementById("eventList");
+        const eventSelect = document.getElementById("eventSelect");
+
+        eventList.innerHTML = "";
+        eventSelect.innerHTML = '<option value="">Pilih Event yang Ingin Diikuti</option>';
+
+        events.forEach(e => {
+          const card = document.createElement("div");
+          card.className = "event-card";
+          card.innerHTML = `
+            <h3>${e.title}</h3>
+            <p>📍 Lokasi: ${e.location}</p>
+            <p>📅 Tanggal: ${e.date}</p>
+            <p>👥 Kuota: ${e.quota}</p>
+          `;
+          eventList.appendChild(card);
+
+          const opt = document.createElement("option");
+          opt.value = e.id;
+          opt.textContent = `${e.title} (${e.location})`;
+          eventSelect.appendChild(opt);
+        });
+      } catch (err) {
+        console.error("Gagal memuat event:", err);
+      }
+    }
+
+    // Kirim pendaftaran peserta
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("name").value;
+      const email = document.getElementById("email").value;
+      const event_id = document.getElementById("eventSelect").value;
+      const msgDiv = document.getElementById("registerMessage");
+
+      if (!event_id) {
+        msgDiv.textContent = "⚠️ Silakan pilih event terlebih dahulu.";
+        msgDiv.style.color = "red";
+        return;
+      }
+
+      const params = new URLSearchParams({ name, email, event_id });
+      const res = await fetch(`${API_BASE}/register?${params}`, { method: "POST" });
+
+      if (res.ok) {
+        msgDiv.textContent = "✅ Pendaftaran berhasil!";
+        msgDiv.style.color = "green";
+        e.target.reset();
+        loadParticipants();
+      } else {
+        const err = await res.json();
+        msgDiv.textContent = `❌ Gagal: ${err.detail}`;
+        msgDiv.style.color = "red";
+      }
+    });
+
+    // Load daftar peserta (pakai token admin)
+    async function loadParticipants() {
+      try {
+        const res = await fetch(`${API_BASE}/participants?token=${ADMIN_TOKEN}`);
+        const participants = await res.json();
+        const tbody = document.querySelector("#participantTable tbody");
+        tbody.innerHTML = "";
+
+        participants.forEach(p => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${p.id}</td>
+            <td>${p.name}</td>
+            <td>${p.email}</td>
+            <td>${p.event_id}</td>
+          `;
+          tbody.appendChild(row);
+        });
+      } catch (err) {
+        console.error("Gagal memuat peserta:", err);
+      }
+    }
+
+    // Jalankan fungsi awal
+    loadEvents();
+    loadParticipants();
+  </script>
+</body>
+</html>
